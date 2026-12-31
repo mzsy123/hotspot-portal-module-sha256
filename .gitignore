@@ -1,0 +1,21 @@
+# 构建产物
+/portal
+module/portal
+*.zip
+
+# 运行数据（模块运行时生成）
+run/
+*.log
+*.pid
+
+# 编辑器 / 系统
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*~
+
+# 临时文件
+*.tmp
+*.bak
