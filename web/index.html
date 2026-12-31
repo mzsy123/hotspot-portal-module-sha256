@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<!--
+  热点门户认证 · 访客认证页
+  原作者：B站9008深度刷机
+  Fork 二改：MZSY233~
+-->
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#F7F7F7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<title>Wi-Fi 认证</title>
+<style>
+  /* ================================================================
+     Miuix 风格（HyperOS）访客认证页
+     设计 token 取自 compose-miuix-ui/miuix theme/Colors.kt & TextStyles.kt
+       亮色： primary #3482FF · page #F7F7F7 · card #FFFFFF · field #F0F0F0
+              onSurface #000 · summary rgba(0,0,0,.6) · actions rgba(0,0,0,.4)
+              divider #E0E0E0 · error #E94634 · disabledPrimary #C2D9FF
+       暗色： primary #277AF7 · page #000000 · card #242424 · field #434343
+              onSurface #F2F2F2 · summary rgba(255,255,255,.5) · divider #393939
+       圆角： Card / Button / TextField 16dp ；字号 17 / 16 / 14 / 13 / 11
+     ================================================================ */
+  :root{
+    color-scheme: light dark;
+    /* 可被管理后台覆盖的主题色 */
+    --accent: #3482FF;
+    --accent-soft: var(--soft-l, #EAF2FF);
+
+    --page: #F7F7F7;
+    --card: #FFFFFF;
+    --on-card: #000000;
+    --on-card-secondary: rgba(0,0,0,.8);
+    --on-card-summary: rgba(0,0,0,.6);
+    --on-card-actions: rgba(0,0,0,.4);
+    --field: #F0F0F0;
+    --field-text: #000000;
+    --field-placeholder: #A9A9A9;
+    --hairline: #E0E0E0;
+    --error: #E94634;
+    --disabled-primary: #C2D9FF;
+
+    --radius: 16px;
+    --bg-opacity: .55;
+    --talign: center;
+    --fs: 1;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --accent: #277AF7;
+      --accent-soft: var(--soft-d, #2B3B54);
+
+      --page: #000000;
+      --card: #242424;
+      --on-card: #F2F2F2;
+      --on-card-secondary: rgba(255,255,255,.8);
+      --on-card-summary: rgba(255,255,255,.5);
+      --on-card-actions: rgba(255,255,255,.4);
+      --field: #434343;
+      --field-text: #F2F2F2;
+      --field-placeholder: #7C7C7C;
+      --hairline: #393939;
+      --error: #F12522;
+      --disabled-primary: #253E64;
+    }
+  }
+
+  /* 配了背景图时：卡片做半透明磨砂，文字统一走亮色 token */
+  :root.bg-on{
+    --page: #101010;
+    --card: rgba(255,255,255,.76);
+    --on-card: #000000;
+    --on-card-secondary: rgba(0,0,0,.8);
+    --on-card-summary: rgba(0,0,0,.62);
+    --on-card-actions: rgba(255,255,255,.78);
+    --field: rgba(0,0,0,.07);
+    --field-text: #000000;
+    --field-placeholder: rgba(0,0,0,.46);
+    --hairline: rgba(0,0,0,.08);
+    --error: #D93A27;
+    --disabled-primary: #C2D9FF;
+  }
+
+  *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body{ height:100%; }
+  body{
+    margin:0;
+    font-family:"MiSans","MiSans VF",system-ui,-apple-system,"PingFang SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif;
+    color:var(--on-card);
+    background:var(--page);
+    display:flex; align-items:center; justify-content:center;
+    padding:24px 20px calc(28px + env(safe-area-inset-bottom));
+    overflow:hidden;
+    -webkit-font-smoothing:antialiased;
+    transition:background-color .25s ease;
+  }
+
+  /* ---------- 背景层（仅配了背景图时出现） ---------- */
+  .bg{ position:fixed; inset:0; z-index:0; display:none;
+       background-size:cover; background-position:center; transform:scale(1.04); }
+  .bg.on{ display:block; }
+  .veil{ position:fixed; inset:0; z-index:1; display:none; pointer-events:none;
+         background:linear-gradient(180deg,rgba(0,0,0,.16) 0%,rgba(0,0,0,.42) 55%,rgba(0,0,0,.6) 100%);
+         opacity:var(--bg-opacity); }
+  .veil.on{ display:block; }
+
+  /* ---------- 卡片 ---------- */
+  .wrap{ position:relative; z-index:3; width:100%; max-width:400px; }
+
+  .card{
+    position:relative;
+    padding:26px 20px 22px;
+    border-radius:var(--radius);
+    background:var(--card);
+    box-shadow:0 1px 2px rgba(0,0,0,.035), 0 14px 34px -22px rgba(0,0,0,.35);
+    animation:rise .42s cubic-bezier(.22,.9,.3,1) both;
+    corner-shape:squircle; /* 渐进增强：支持的浏览器得到 Miuix 的平滑圆角 */
+  }
+  :root.bg-on .card{
+    background:var(--card);
+    backdrop-filter:blur(24px) saturate(180%);
+    -webkit-backdrop-filter:blur(24px) saturate(180%);
+    box-shadow:0 24px 60px -30px rgba(0,0,0,.75);
+  }
+  @keyframes rise{ from{ opacity:0; transform:translateY(14px) scale(.985); } to{ opacity:1; transform:none; } }
+
+  /* ---------- 图标块 / 标题 / 副标题 ---------- */
+  .mark{
+    width:64px; height:64px; margin:0 auto 18px;
+    border-radius:var(--radius); overflow:hidden;
+    display:flex; align-items:center; justify-content:center;
+    font-size:26px; font-weight:600; line-height:1;
+    color:var(--accent); background:var(--accent-soft);
+    corner-shape:squircle;
+    animation:pop .45s cubic-bezier(.2,1.25,.4,1) both;
+  }
+  .mark img{ width:100%; height:100%; object-fit:cover; display:block; }
+  .mark.hasimg{ background:var(--field); }
+  @keyframes pop{ from{ opacity:0; transform:scale(.72); } to{ opacity:1; transform:none; } }
+
+  h1{
+    margin:0 0 6px;
+    font-size:calc(24px * var(--fs));
+    line-height:1.28; font-weight:600; letter-spacing:0;
+    text-align:var(--talign);
+    color:var(--on-card);
+  }
+  .sub{
+    margin:0 0 24px;
+    font-size:calc(14px * var(--fs));
+    line-height:1.55;
+    text-align:var(--talign);
+    color:var(--on-card-summary);
+    white-space:pre-wrap;
+  }
+
+  /* ---------- 口令输入框（Miuix TextField） ---------- */
+  .field{ position:relative; margin-bottom:10px; }
+  input[type=text]{
+    width:100%; height:52px;
+    border:0; outline:none;
+    border-radius:var(--radius);
+    padding:0 16px;
+    background:var(--field);
+    color:var(--field-text);
+    font-size:17px; font-family:inherit; letter-spacing:.2px;
+    transition:box-shadow .18s ease, background .18s ease;
+    corner-shape:squircle;
+  }
+  input[type=text]::placeholder{ color:var(--field-placeholder); font-size:16px; }
+  input[type=text]:focus{ box-shadow:inset 0 0 0 2px var(--accent); }
+
+  /* ---------- 错误提示 ---------- */
+  .err{
+    height:0; overflow:hidden; opacity:0;
+    font-size:13px; line-height:1.45; text-align:center;
+    color:var(--error);
+    transition:opacity .18s ease;
+  }
+  .err.on{ height:auto; opacity:1; margin:10px 0 12px; }
+  .shake{ animation:shake .38s cubic-bezier(.36,.07,.19,.97); }
+  @keyframes shake{ 0%,100%{ transform:none; } 20%{ transform:translateX(-7px); } 40%{ transform:translateX(6px); }
+                    60%{ transform:translateX(-4px); } 80%{ transform:translateX(3px); } }
+
+  /* ---------- 主按钮（Miuix Button · primary） ---------- */
+  button.primary{
+    width:100%; height:50px;
+    border:0; border-radius:var(--radius);
+    cursor:pointer;
+    font-size:17px; font-weight:600; letter-spacing:.5px;
+    color:#FFFFFF; font-family:inherit;
+    background:var(--accent);
+    transition:transform .12s ease, filter .18s ease, background .18s ease;
+    corner-shape:squircle;
+  }
+  button.primary:active{ transform:scale(.985); filter:brightness(.93); }
+  button.primary[disabled]{ background:var(--disabled-primary); color:#FFFFFF;
+                            filter:none; transform:none; cursor:default; }
+
+  .spin{
+    display:inline-block; width:16px; height:16px; margin-right:8px; vertical-align:-3px;
+    border:2px solid rgba(255,255,255,.45); border-top-color:#FFFFFF; border-radius:50%;
+    animation:sp .7s linear infinite;
+  }
+  @keyframes sp{ to{ transform:rotate(360deg); } }
+
+  /* ---------- 成功态 ---------- */
+  .ok{ display:none; text-align:center; padding:4px 0 0; }
+  .ok.show{ display:block; }
+  .card.done .mark, .card.done h1, .card.done .sub{ display:none; }
+  .ok .ring{
+    width:64px; height:64px; margin:0 auto 18px; border-radius:50%;
+    display:flex; align-items:center; justify-content:center;
+    color:var(--accent); background:var(--accent-soft);
+    animation:pop .45s cubic-bezier(.2,1.3,.4,1) both;
+  }
+  .ok h2{
+    margin:0 0 8px;
+    font-size:calc(20px * var(--fs)); font-weight:600;
+    text-align:var(--talign); color:var(--on-card);
+  }
+  .ok p{
+    margin:0 0 22px;
+    font-size:calc(14px * var(--fs)); line-height:1.6;
+    text-align:var(--talign); color:var(--on-card-summary);
+    white-space:pre-wrap;
+  }
+  .ok a{
+    display:block; width:100%; height:50px; line-height:50px;
+    border-radius:var(--radius);
+    color:var(--accent); background:var(--accent-soft);
+    text-decoration:none; font-size:17px; font-weight:600; letter-spacing:.5px;
+    transition:transform .12s ease, filter .18s ease;
+    corner-shape:squircle;
+  }
+  .ok a:active{ transform:scale(.985); filter:brightness(.96); }
+
+  /* ---------- 页脚（Miuix Footnote2 11sp） ---------- */
+  .foot{
+    position:fixed; left:0; right:0; z-index:3;
+    bottom:calc(16px + env(safe-area-inset-bottom));
+    padding:0 24px;
+    text-align:center; font-size:12px; line-height:1.5;
+    color:var(--on-card-actions);
+  }
+  .foot:empty{ display:none; }
+
+  @media (max-height:640px){
+    .card{ padding:22px 18px 18px; }
+    .mark{ width:56px; height:56px; font-size:23px; margin-bottom:14px; }
+    h1{ font-size:calc(21px * var(--fs)); }
+    .sub{ margin-bottom:18px; }
+    input[type=text], button.primary, .ok a{ height:48px; }
+  }
+  @media (prefers-reduced-motion:reduce){
+    .card,.mark,.ok .ring{ animation:none; }
+    .spin{ animation-duration:1.4s; }
+  }
+</style>
+</head>
+<body>
+<div class="bg" id="bg"></div>
+<div class="veil" id="veil"></div>
+
+<div class="wrap">
+  <div class="card" id="card">
+    <div class="mark" id="mark"><img id="markImg" alt="" style="display:none"><span id="markTxt">W</span></div>
+    <h1 id="title">欢迎连接</h1>
+    <p class="sub" id="subtitle">请输入访问口令后上网</p>
+
+    <div id="loginView">
+      <div class="field">
+        <input id="pw" type="text" autocapitalize="off" autocorrect="off" autocomplete="off"
+               spellcheck="false" enterkeyhint="go" placeholder="请输入访问口令">
+      </div>
+      <div class="err" id="err"></div>
+      <button class="primary" id="go">连接网络</button>
+    </div>
+
+    <div class="ok" id="okView">
+      <div class="ring">
+        <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20 6.5 9.6 17 4 11.4"/>
+        </svg>
+      </div>
+      <h2 id="okTitle">已连接</h2>
+      <p id="okText">网络已开放，祝你使用愉快</p>
+      <a href="https://www.baidu.com/" id="surf" target="_blank" rel="noopener">开始上网</a>
+    </div>
+  </div>
+</div>
+
+<div class="foot" id="foot"></div>
+
+<script>
+(function () {
+  var DEFAULTS = {
+    title: "欢迎连接",
+    subtitle: "请输入访问口令后上网",
+    placeholder: "请输入访问口令",
+    button: "连接网络",
+    success_title: "已连接",
+    success_text: "网络已开放，祝你使用愉快",
+    footer: "",
+    theme: "#3482FF",
+    bg_image: "",
+    logo_image: "",
+    bg_opacity: 0.55,
+    font_url: "",
+    align: "center",
+    vpos: "center",
+    size: 1
+  };
+
+  var $ = function (id) { return document.getElementById(id); };
+  var rootEl = document.documentElement;
+  var root = rootEl.style;
+
+  function hexToRgb(h) {
+    h = (h || "").replace("#", "");
+    if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+    if (h.length !== 6 || /[^0-9a-f]/i.test(h)) return [52, 130, 255];
+    return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
+  }
+
+  function apply(cfg) {
+    var c = Object.assign({}, DEFAULTS, cfg || {});
+    var rgb = hexToRgb(c.theme);
+
+    /* 主题色：accent + 由它派生的浅色容器（亮 / 暗各一份） */
+    root.setProperty("--accent", "rgb(" + rgb.join(",") + ")");
+    root.setProperty("--soft-l", "rgba(" + rgb.join(",") + ",.11)");
+    root.setProperty("--soft-d", "rgba(" + rgb.join(",") + ",.26)");
+    root.setProperty("--bg-opacity", String(typeof c.bg_opacity === "number" ? c.bg_opacity : 0.55));
+
+    document.title = c.title || "Wi-Fi 认证";
+    $("title").textContent = c.title;
+    $("subtitle").textContent = c.subtitle;
+    $("pw").placeholder = c.placeholder;
+    $("go").textContent = c.button;
+    $("okTitle").textContent = c.success_title;
+    $("okText").textContent = c.success_text;
+    $("foot").textContent = c.footer || "";
+
+    if (c.logo_image) {
+      var mi = $("markImg");
+      mi.src = c.logo_image;
+      mi.style.display = "block";
+      $("markTxt").style.display = "none";
+      $("mark").classList.add("hasimg");
+    } else {
+      $("markImg").style.display = "none";
+      $("markTxt").style.display = "";
+      $("mark").classList.remove("hasimg");
+      var mark = (c.title || "W").trim().charAt(0) || "W";
+      $("markTxt").textContent = mark;
+    }
+
+    root.setProperty("--talign", c.align === "left" ? "left" : "center");
+    root.setProperty("--fs", String(typeof c.size === "number" ? c.size : 1));
+    document.body.style.alignItems =
+      c.vpos === "top" ? "flex-start" : c.vpos === "bottom" ? "flex-end" : "center";
+
+    var oldFont = document.getElementById("portalFont");
+    if (oldFont) oldFont.remove();
+    if (c.font_url) {
+      var st = document.createElement("style");
+      st.id = "portalFont";
+      var fmt = /\.otf$/i.test(c.font_url) ? "opentype" : "truetype";
+      st.textContent =
+        "@font-face{font-family:PortalFont;src:url('" + c.font_url + "') format('" + fmt + "');font-display:swap}" +
+        "body,.card,input,button,.foot,.ok a{font-family:PortalFont,\"MiSans\",system-ui,-apple-system,'PingFang SC',sans-serif}";
+      document.head.appendChild(st);
+    }
+
+    if (c.bg_image) {
+      var img = new Image();
+      img.onload = function () {
+        var bg = $("bg");
+        bg.style.backgroundImage = "url('" + c.bg_image + "')";
+        bg.classList.add("on");
+        $("veil").classList.add("on");
+        rootEl.classList.add("bg-on");
+      };
+      img.src = c.bg_image;
+    }
+  }
+
+  function showOk() {
+    $("loginView").style.display = "none";
+    $("card").classList.add("done");
+    $("okView").classList.add("show");
+  }
+
+  function say(msg) {
+    $("err").textContent = msg;
+    $("err").classList.toggle("on", !!msg);
+    if (msg) {
+      $("card").classList.remove("shake");
+      void $("card").offsetWidth;
+      $("card").classList.add("shake");
+    }
+  }
+
+  function login() {
+    var v = $("pw").value;
+    if (!v.trim()) { say("请输入访问口令"); $("pw").focus(); return; }
+    var btn = $("go");
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spin"></span>正在连接';
+    say("");
+    fetch("/api/login", { method: "POST", body: v, headers: { "Content-Type": "text/plain;charset=utf-8" } })
+      .then(function (r) { return r.json().catch(function () { return { ok: false, err: "服务返回异常" }; }); })
+      .then(function (j) {
+        if (j && j.ok) { showOk(); return; }
+        say((j && j.err) || "认证失败，请重试");
+        btn.disabled = false;
+        btn.textContent = ($("go").dataset.label || "连接网络");
+      })
+      .catch(function () {
+        say("网络异常，请重试");
+        btn.disabled = false;
+        btn.textContent = "连接网络";
+      });
+  }
+
+  $("go").addEventListener("click", login);
+  $("pw").addEventListener("keydown", function (e) { if (e.key === "Enter" || e.keyCode === 13) login(); });
+
+  fetch("/config.json", { cache: "no-store" })
+    .then(function (r) { return r.ok ? r.json() : {}; })
+    .catch(function () { return {}; })
+    .then(function (cfg) {
+      apply(cfg);
+      $("go").dataset.label = $("go").textContent;
+      return fetch("/api/status", { cache: "no-store" })
+        .then(function (r) { return r.json(); })
+        .catch(function () { return { authorized: false }; });
+    })
+    .then(function (st) {
+      if (st && st.authorized) showOk();
+    })
+    .catch(function () {});
+})();
+</script>
+</body>
+</html>

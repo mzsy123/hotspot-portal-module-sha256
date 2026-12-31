@@ -1,0 +1,902 @@
+<!DOCTYPE html>
+<!--
+  热点门户认证 · KernelSU WebUI 状态页
+  原作者：B站9008深度刷机
+  Fork 二改：MZSY233~
+-->
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>热点门户</title>
+<style>
+  /* Miuix 设计 token（同 web/index.html）。亮：#F7F7F7 / 白卡；暗：#000 / #242424 */
+  :root{
+    color-scheme: light dark;
+    --primary:#3482FF;
+    --primary-soft:rgba(52,130,255,.11);
+    --page:#F7F7F7;
+    --card:#FFFFFF;
+    --on-card:#000000;
+    --summary:rgba(0,0,0,.6);
+    --actions:rgba(0,0,0,.4);
+    --field:#F0F0F0;
+    --hairline:#E0E0E0;
+    --ok:#2E9E5B;
+    --warn:#C77700;
+    --bad:#E94634;
+    --bad-soft:rgba(233,70,52,.10);
+    --radius:16px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --primary:#277AF7;
+      --primary-soft:rgba(39,122,247,.24);
+      --page:#000000;
+      --card:#242424;
+      --on-card:#F2F2F2;
+      --summary:rgba(255,255,255,.5);
+      --actions:rgba(255,255,255,.4);
+      --field:#2D2D2D;
+      --hairline:#393939;
+      --ok:#42B26F;
+      --warn:#E0A030;
+      --bad:#F12522;
+      --bad-soft:rgba(241,37,34,.18);
+    }
+  }
+  *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body{
+    margin:0; padding:18px 16px calc(28px + env(safe-area-inset-bottom));
+    background:var(--page); color:var(--on-card);
+    font-family:"MiSans","MiSans VF",system-ui,-apple-system,"PingFang SC","Noto Sans CJK SC",sans-serif;
+    font-size:15px; -webkit-font-smoothing:antialiased;
+  }
+
+  .top{ display:flex; align-items:center; gap:9px; margin:2px 4px 16px; }
+  .dot{ width:9px; height:9px; border-radius:50%; background:var(--actions); flex:none; }
+  .dot.on{ background:var(--ok); box-shadow:0 0 0 3px rgba(46,158,91,.16); }
+  .dot.off{ background:var(--bad); box-shadow:0 0 0 3px var(--bad-soft); }
+  .top h1{ margin:0; font-size:20px; font-weight:600; flex:1; }
+  .pill{ font-size:12px; font-weight:600; padding:4px 10px; border-radius:999px;
+         background:var(--field); color:var(--summary); }
+  .pill.on{ background:var(--primary-soft); color:var(--primary); }
+  .pill.off{ background:var(--bad-soft); color:var(--bad); }
+
+  .card{ background:var(--card); border-radius:var(--radius); padding:4px 16px; margin-bottom:12px;
+         box-shadow:0 1px 2px rgba(0,0,0,.035); corner-shape:squircle; }
+  .card.pad{ padding:14px 16px 16px; }
+  .ctitle{ font-size:13px; font-weight:600; color:var(--summary); margin:14px 0 4px;
+           display:flex; justify-content:space-between; align-items:center; }
+  .card.pad .ctitle:first-child{ margin-top:0; }
+
+  .row{ display:flex; align-items:center; justify-content:space-between; gap:10px;
+        padding:13px 0; font-size:15px; }
+  .row + .row{ border-top:1px solid var(--hairline); }
+  .k{ color:var(--on-card); flex:none; }
+  .v{ color:var(--summary); font-size:13.5px; text-align:right; word-break:break-all;
+      font-family:ui-monospace,Menlo,Consolas,monospace; }
+  .v.ok{ color:var(--ok); } .v.bad{ color:var(--bad); } .v.warn{ color:var(--warn); }
+  .v.plain{ font-family:inherit; font-size:14px; }
+
+  .btns{ display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:0 0 12px; }
+  .btn{ height:48px; border:0; border-radius:var(--radius); cursor:pointer;
+        background:var(--field); color:var(--on-card);
+        font-size:15px; font-weight:600; font-family:inherit;
+        transition:transform .12s ease, filter .18s ease; corner-shape:squircle; }
+  .btn:active{ transform:scale(.985); filter:brightness(.96); }
+  .btn.primary{ background:var(--primary); color:#FFFFFF; }
+  .btn.wide{ grid-column:1 / -1; }
+  .btn.danger{ background:var(--bad-soft); color:var(--bad); }
+  .btn[disabled]{ opacity:.55; cursor:default; }
+
+  .mini{ height:30px; padding:0 10px; border:0; border-radius:10px; cursor:pointer;
+         background:var(--field); color:var(--primary);
+         font-size:13px; font-weight:600; font-family:inherit; flex:none; }
+  .mini.armed{ background:var(--bad-soft); color:var(--bad); }
+  .mini:active{ filter:brightness(.95); }
+
+  .linkbtn{ border:0; background:transparent; color:var(--primary); font-family:inherit;
+            font-size:13px; font-weight:600; padding:6px 0; cursor:pointer; }
+
+  .client{ display:flex; align-items:center; gap:10px; padding:12px 0; }
+  .client + .client{ border-top:1px solid var(--hairline); }
+  .client .mac{ font-family:ui-monospace,Menlo,Consolas,monospace; font-size:13.5px; }
+  .client .meta{ margin-left:auto; text-align:right; font-size:12.5px; color:var(--summary);
+                 font-family:ui-monospace,Menlo,Consolas,monospace; white-space:pre-line; }
+  .empty{ padding:16px 0 18px; text-align:center; font-size:13.5px; color:var(--actions); }
+
+  /* 口令编辑区 */
+  .editor{ display:none; padding:0 0 14px; }
+  .editor.on{ display:block; }
+  .editor input{ width:100%; height:48px; border:0; outline:none; border-radius:var(--radius);
+                 background:var(--field); color:var(--on-card); padding:0 16px;
+                 font-size:16px; font-family:inherit; corner-shape:squircle;
+                 transition:box-shadow .18s ease; }
+  .editor input:focus{ box-shadow:inset 0 0 0 2px var(--primary); }
+  .editor input::placeholder{ color:var(--actions); }
+  .erow{ display:flex; gap:10px; margin-top:10px; }
+  .erow .btn{ height:42px; font-size:14px; }
+
+  pre{ margin:0 -16px; padding:12px 16px; background:transparent; color:var(--summary);
+       font-family:ui-monospace,Menlo,Consolas,monospace; font-size:11.5px; line-height:1.6;
+       white-space:pre-wrap; word-break:break-all; max-height:200px; overflow:auto; }
+
+  .note{ font-size:12.5px; color:var(--actions); line-height:1.7; margin:6px 4px 0;
+         white-space:pre-line; }
+  .note b{ color:var(--summary); font-weight:600; }
+  .toast{ position:fixed; left:50%; bottom:26px; transform:translate(-50%,14px); opacity:0;
+          background:var(--card); color:var(--on-card); border:1px solid var(--hairline);
+          padding:10px 16px; border-radius:12px; font-size:13px; z-index:99;
+          transition:.22s ease; pointer-events:none; max-width:82vw; text-align:center;
+          box-shadow:0 14px 34px -18px rgba(0,0,0,.5); }
+  .toast.on{ opacity:1; transform:translate(-50%,0); }
+  @media (prefers-reduced-motion:reduce){ .btn{ transition:none; } }
+</style>
+</head>
+<body>
+
+<div class="top">
+  <span class="dot" id="dot"></span>
+  <h1>热点门户</h1>
+  <span class="pill" id="pill">读取中</span>
+</div>
+
+<div class="card">
+  <div class="row"><span class="k">服务状态</span><span class="v" id="run">读取中…</span></div>
+  <div class="row"><span class="k">进程</span><span class="v" id="proc">—</span></div>
+  <div class="row"><span class="k">热点接口</span><span class="v" id="iface">—</span></div>
+  <div class="row"><span class="k">网关地址</span><span class="v" id="gw">—</span></div>
+  <div class="row"><span class="k">转发拦截</span><span class="v" id="fwd">—</span></div>
+  <div class="row"><span class="k">80 重定向</span><span class="v" id="nat">—</span></div>
+  <div class="row"><span class="k">监听端口</span><span class="v" id="port">—</span></div>
+  <div class="row"><span class="k">已放行</span><span class="v" id="cnt">—</span></div>
+  <div class="row"><span class="k">程序版本</span><span class="v" id="ver">—</span></div>
+</div>
+
+<div class="btns">
+  <button class="btn primary wide" id="open">打开管理后台</button>
+  <button class="btn" id="refresh">刷新状态</button>
+  <button class="btn" id="restart">重启服务</button>
+  <button class="btn" id="openPortal">打开访客页</button>
+  <button class="btn" id="toggle">停用服务</button>
+</div>
+
+<div class="card">
+  <div class="row">
+    <span class="k">访客口令</span>
+    <span class="v" id="sec">—</span>
+    <button class="mini" id="edSecBtn">修改</button>
+  </div>
+  <div class="editor" id="edSecBox">
+    <input id="secInput" type="text" autocomplete="off" spellcheck="false"
+           placeholder="新的访客口令（支持中文）">
+    <div class="erow">
+      <button class="btn primary" id="secSave">保存访客口令</button>
+      <button class="btn" id="secCancel">取消</button>
+    </div>
+  </div>
+  <div class="row">
+    <span class="k">管理员口令</span>
+    <span class="v" id="adm">—</span>
+    <button class="mini" id="edAdmBtn">修改</button>
+  </div>
+  <div class="editor" id="edAdmBox">
+    <input id="admInput" type="text" autocomplete="off" spellcheck="false"
+           placeholder="新的管理员口令（支持中文）">
+    <div class="erow">
+      <button class="btn primary" id="admSave">保存管理员口令</button>
+      <button class="btn" id="admCancel">取消</button>
+    </div>
+  </div>
+</div>
+
+<div class="card pad">
+  <div class="ctitle">
+    <span>已放行设备</span>
+    <button class="mini" id="kickall">全部下线</button>
+  </div>
+  <div id="clients"><div class="empty">读取中…</div></div>
+</div>
+
+<div class="card pad">
+  <div class="ctitle">
+    <span>日志</span>
+    <span>
+      <button class="linkbtn" id="logsrc">模块日志</button>
+      <button class="linkbtn" id="logmode">显示全部</button>
+    </span>
+  </div>
+  <pre id="log">—</pre>
+</div>
+
+<div class="card pad">
+  <div class="ctitle">高级</div>
+  <div class="row" style="border:0;padding-top:6px">
+    <span class="k">强制热点接口</span>
+    <span class="v plain" id="ifc">自动识别</span>
+  </div>
+  <div class="editor on" style="padding-top:2px">
+    <input id="ifcInput" type="text" autocomplete="off" spellcheck="false"
+           placeholder="留空 = 自动识别，例如 ap0 / wlan1">
+    <div class="erow">
+      <button class="btn primary" id="ifcSave">写入接口</button>
+      <button class="btn" id="ifcClear">清除设定</button>
+    </div>
+  </div>
+</div>
+
+<p class="note" id="note"></p>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  var D = "/data/adb/hotspot-portal";
+  var IPT = "/system/bin/iptables";
+  var CURL = "/system/bin/curl";
+  var API = "http://127.0.0.1:8080";
+
+  var $ = function (id) { return document.getElementById(id); };
+  var bridge = window.ksu || window.kernelSu || window.ksud || null;
+  if (bridge && typeof bridge.exec !== "function") bridge = null;
+
+  /* KernelSU 的 @JavascriptInterface 只有三种签名：
+     exec(cmd) -> 同步返回 stdout 字符串
+     exec(cmd, 回调函数名)            回调(errno, stdout, stderr)
+     exec(cmd, optionsJson, 回调函数名)
+     回调必须是「全局函数名字符串」，传函数对象无效。不同分支管理器还可能给 Promise 版。 */
+  var EXEC_MODE = null;          /* cb3 | cb2 | sync | promise */
+  var cbSeq = 0;
+  var SENTINEL = "__KSU_OK__";
+
+  var state = {
+    port: 8080, gw: "", iface: "", running: false, disabled: false,
+    raw: "", mraw: "", macs: []
+  };
+  var showAllLog = false;
+  var logSource = "portal";      /* portal | module */
+  var busy = false;
+  var armTimers = {};
+
+  function toast(msg) {
+    var t = $("toast");
+    t.textContent = msg;
+    t.className = "toast on";
+    clearTimeout(t._h);
+    t._h = setTimeout(function () { t.className = "toast"; }, 2400);
+  }
+
+  /* ---------- 执行桥：按模式发起一次命令，返回 Promise<string> ---------- */
+  function rawExec(cmd, timeoutMs) {
+    return new Promise(function (resolve, reject) {
+      if (!bridge) { reject(new Error("没有执行桥")); return; }
+      var settled = false;
+      var timer = null;
+      function done(text) {
+        if (settled) return;
+        settled = true; if (timer) clearTimeout(timer);
+        resolve(typeof text === "string" ? text : String(text == null ? "" : text));
+      }
+      function fail(err) {
+        if (settled) return;
+        settled = true; if (timer) clearTimeout(timer);
+        reject(err instanceof Error ? err : new Error(String(err)));
+      }
+      if (EXEC_MODE !== "sync") {
+        timer = setTimeout(function () { fail(new Error("执行超时")); }, timeoutMs || 30000);
+      }
+      try {
+        if (EXEC_MODE === "sync") {
+          var out = bridge.exec(cmd);
+          if (typeof out === "string") done(out);
+          else fail(new Error("exec(cmd) 返回 " + (out === null ? "null" : typeof out)));
+          return;
+        }
+        if (EXEC_MODE === "promise") {
+          var p = bridge.exec(cmd, JSON.stringify({ cwd: "/" }));
+          if (!p || typeof p.then !== "function") p = bridge.exec(cmd);
+          if (p && typeof p.then === "function") {
+            p.then(function (r) {
+              if (r && typeof r === "object") done((r.stdout || "") + (r.stderr || ""));
+              else done(r == null ? "" : String(r));
+            }).catch(fail);
+          } else {
+            fail(new Error("没有返回 Promise"));
+          }
+          return;
+        }
+        /* cb3 / cb2：回调必须是全局函数名字符串 */
+        var name = "__ksu_cb_" + (++cbSeq);
+        window[name] = function (errno, stdout, stderr) {
+          try { delete window[name]; } catch (e) { window[name] = undefined; }
+          done((stdout || "") + (stderr || ""));
+        };
+        var ret = (EXEC_MODE === "cb3") ? bridge.exec(cmd, null, name) : bridge.exec(cmd, name);
+        /* 有些实现忽略多余参数、直接同步返回字符串，这里一并兼容 */
+        if (typeof ret === "string") { done(ret); return; }
+        if (ret && typeof ret.then === "function") {
+          ret.then(function (r) {
+            if (r && typeof r === "object") done((r.stdout || "") + (r.stderr || ""));
+            else done(r == null ? "" : String(r));
+          }).catch(fail);
+        }
+      } catch (e) {
+        fail(e);
+      }
+    });
+  }
+
+  function sh(cmd) {
+    if (!bridge) return Promise.resolve(null);
+    return rawExec(cmd, 30000).catch(function (e) {
+      return "\u0000ERR " + (e && e.message ? e.message : e);
+    });
+  }
+
+  /* ---------- 启动时探测一次，确定可用的调用方式 ---------- */
+  function detectMode() {
+    var modes = ["cb3", "cb2", "sync", "promise"];
+    var cmd = "echo " + SENTINEL;
+    var i = 0;
+    function next() {
+      if (i >= modes.length) return Promise.resolve(null);
+      var mode = modes[i++];
+      EXEC_MODE = mode;
+      return rawExec(cmd, 3000).then(function (out) {
+        if (typeof out === "string" && out.indexOf(SENTINEL) >= 0) return mode;
+        throw new Error("无应答特征");
+      }).catch(function () {
+        EXEC_MODE = null;
+        return next();
+      });
+    }
+    return next();
+  }
+
+  function ensureBridge() {
+    if (EXEC_MODE) return Promise.resolve(EXEC_MODE);
+    return detectMode().then(function (m) {
+      if (!m) bridgeFail();
+      return m;
+    });
+  }
+
+  function bridgeFail(detail) {
+    var keys = [];
+    try { for (var k in bridge) keys.push(k); } catch (e) {}
+    $("pill").textContent = "桥不可用";
+    $("pill").className = "pill off";
+    $("dot").className = "dot off";
+    $("run").textContent = "执行桥无响应";
+    $("note").textContent =
+      "执行桥调用失败" + (detail ? "（" + detail + "）" : "") +
+      "：bridge=" + (bridge ? "有" : "无") +
+      " ksu=" + (window.ksu ? "有" : "无") +
+      " keys=[" + keys.slice(0, 8).join(",") + "]。请确认是从模块列表的 WebUI/打开 进入，而不是浏览器直接打开文件。";
+  }
+
+  function b64(str) { return btoa(unescape(encodeURIComponent(str))); }
+
+  /* ---------- 状态采集：一次 shell 调用拿全部信息 ---------- */
+  var PROBE = [
+    "D=" + D,
+    "IPT=" + IPT,
+    "P=$(cat $D/run/pid 2>/dev/null)",
+    "if [ -n \"$P\" ] && kill -0 $P 2>/dev/null; then echo RUN=1; else echo RUN=0; fi",
+    "[ -f $D/disabled ] && echo DIS=1 || echo DIS=0",
+    "IF=$($IPT -w 2 -S FORWARD 2>/dev/null | sed -n 's/^-A FORWARD -i \\([^ ]*\\) -j CP_FWD$/\\1/p' | head -n1)",
+    /* 规则被撤（停用/未起）时从候选接口兜底识别，避免误报「热点未开启」 */
+    "if [ -z \"$IF\" ]; then for i in ap0 swlan0 wlan1 softap0 ap1; do " +
+      "/system/bin/ip -4 -o addr show $i 2>/dev/null | grep -q 'inet ' && { IF=$i; break; }; " +
+      "done; fi",
+    "echo IF=$IF",
+    "if [ -n \"$IF\" ]; then /system/bin/ip -4 -o addr show $IF 2>/dev/null | " +
+      "sed -n 's/.*inet \\([0-9.]*\\)\\/\\([0-9]*\\).*/GW=\\1\\/\\2/p' | head -n1; fi",
+    "$IPT -w 2 -C FORWARD -i \"$IF\" -j CP_FWD >/dev/null 2>&1 && echo FWD=1 || echo FWD=0",
+    "$IPT -w 2 -t nat -C PREROUTING -i \"$IF\" -p tcp --dport 80 -j CP_NAT >/dev/null 2>&1 && echo NAT=1 || echo NAT=0",
+    "$IPT -w 2 -t nat -S CP_NAT 2>/dev/null | sed -n 's/.*--to-ports \\([0-9]*\\).*/\\1/p' | head -n1 | sed 's/^/PORT=/'",
+    "echo PID=$P",
+    "ST=$(awk '{print $22}' /proc/$P/stat 2>/dev/null)",
+    "echo UPTIME=$(( $(cut -d' ' -f1 /proc/uptime | cut -d. -f1) - ${ST:-0}/100 ))",
+    "echo SEC=$(cat $D/secret 2>/dev/null)",
+    "echo ADM=$(cat $D/admin.secret 2>/dev/null)",
+    "echo IFC=$(cat $D/iface 2>/dev/null)",
+    "echo CNT=$(wc -l < $D/run/clients.tsv 2>/dev/null || echo 0)",
+    "sed 's/^/CL=/;s/\t/|/g' $D/run/clients.tsv 2>/dev/null",
+    "echo NOW=$(date +%s)",
+    "echo VER=$(grep -a '启动 dir=' $D/run/portal.log 2>/dev/null | tail -n1 | " +
+      "sed -n 's/.*hotspot-portal \\([0-9.]*\\) 启动.*/\\1/p')",
+    "echo ===LOG===",
+    "tail -n 80 $D/run/portal.log 2>/dev/null",
+    "echo ===MLOG===",
+    "tail -n 40 $D/run/module.log 2>/dev/null"
+  ].join("; ");
+
+  function fmtTime(ts) {
+    if (!ts) return "";
+    var d = new Date(ts * 1000);
+    var p = function (n) { return (n < 10 ? "0" : "") + n; };
+    return (d.getMonth() + 1) + "-" + p(d.getDate()) + " " + p(d.getHours()) + ":" + p(d.getMinutes());
+  }
+
+  function fmtDur(sec) {
+    sec = Math.max(0, Math.floor(sec));
+    if (sec < 60) return sec + " 秒";
+    if (sec < 3600) return Math.floor(sec / 60) + " 分 " + (sec % 60) + " 秒";
+    if (sec < 86400) return Math.floor(sec / 3600) + " 时 " + Math.floor((sec % 3600) / 60) + " 分";
+    return Math.floor(sec / 86400) + " 天 " + Math.floor((sec % 86400) / 3600) + " 时";
+  }
+
+  function setVal(id, text, cls) {
+    var el = $(id);
+    el.textContent = text;
+    el.className = "v" + (cls ? " " + cls : "");
+  }
+
+  /* ---------- 渲染 ---------- */
+  function render(m) {
+    var running = m.RUN === "1";
+    var disabled = m.DIS === "1";
+    var fwd = m.FWD === "1";
+    var nat = m.NAT === "1";
+    var gwp = (m.GW || "").split("/");
+    var gw = gwp[0] || "";
+    var prefix = gwp[1] || "";
+
+    state.running = running;
+    state.disabled = disabled;
+    state.gw = gw;
+    state.iface = m.IF || "";
+    state.macs = [];
+    if (m.PORT && /^[0-9]+$/.test(m.PORT)) state.port = parseInt(m.PORT, 10);
+
+    var pill = $("pill"), dot = $("dot");
+    if (disabled)      { pill.textContent = "已停用"; pill.className = "pill off"; dot.className = "dot off"; }
+    else if (running)  { pill.textContent = "运行中"; pill.className = "pill on";  dot.className = "dot on"; }
+    else               { pill.textContent = "未运行"; pill.className = "pill off"; dot.className = "dot off"; }
+
+    if (disabled)      setVal("run", "已被 disabled 标记停用", "bad");
+    else if (running)  setVal("run", "守护进程正在运行", "ok");
+    else               setVal("run", "未运行（模块服务会在 5 秒内拉起）", "bad");
+
+    if (running && m.PID) {
+      var up = parseInt(m.UPTIME || "0", 10);
+      setVal("proc", "PID " + m.PID + (up > 0 ? " · 已运行 " + fmtDur(up) : ""));
+    } else {
+      setVal("proc", "—");
+    }
+
+    setVal("iface", state.iface || "未识别（热点未开）", state.iface ? "" : "warn");
+    setVal("gw", gw ? gw + (prefix ? "/" + prefix : "") : "热点未开启", gw ? "" : "warn");
+    setVal("fwd", fwd ? "已生效" : (state.iface ? "未生效" : "等待热点"), fwd ? "ok" : (state.iface ? "bad" : ""));
+    setVal("nat", nat ? "已生效" : (state.iface ? "未生效" : "等待热点"), nat ? "ok" : (state.iface ? "bad" : ""));
+    setVal("port", String(state.port));
+
+    var cnt = parseInt(m.CNT || "0", 10) || 0;
+    setVal("cnt", cnt + " 台", cnt ? "ok" : "");
+    setVal("ver", m.VER ? "v" + m.VER : "—");
+
+    $("sec").textContent = m.SEC || "—";
+    $("adm").textContent = m.ADM || "—";
+    $("ifc").textContent = (m.IFC || "") ? m.IFC : "自动识别";
+    if (!$("ifcInput").value) $("ifcInput").placeholder = (m.IFC || "") ? m.IFC : "留空 = 自动识别，例如 ap0 / wlan1";
+
+    /* 已放行设备 */
+    var box = $("clients");
+    box.textContent = "";
+    if (!cnt || !(m.CL || []).length) {
+      var e = document.createElement("div");
+      e.className = "empty";
+      e.textContent = "还没有设备通过认证";
+      box.appendChild(e);
+    } else {
+      (m.CL || []).forEach(function (line) {
+        var p = line.split("|");
+        var mac = p[0] || "";
+        if (/^([0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}$/.test(mac)) state.macs.push(mac);
+        var row = document.createElement("div");
+        row.className = "client";
+        var mEl = document.createElement("span");
+        mEl.className = "mac";
+        mEl.textContent = mac;
+        var meta = document.createElement("span");
+        meta.className = "meta";
+        meta.textContent = (p[1] || "") + (p[2] ? "\n" + fmtTime(parseInt(p[2], 10)) : "");
+        var b = document.createElement("button");
+        b.className = "mini";
+        b.textContent = "下线";
+        armButton(b, "下线", "确认下线", "mini", "mini armed", function () { kick(mac, b); });
+        row.appendChild(mEl);
+        row.appendChild(meta);
+        row.appendChild(b);
+        box.appendChild(row);
+      });
+    }
+
+    state.raw = m.LOG || "";
+    state.mraw = m.MLOG || "";
+    paintLog();
+
+    $("note").textContent = gw
+      ? ("访客认证页  http://" + gw + "/\n管理后台  http://" + gw + ":" + state.port + "/admin")
+      : ("打开热点后门户会自动生效；\n管理后台仍可走 127.0.0.1:" + state.port + " 打开。");
+
+    paintToggle();
+  }
+
+  function paintLog() {
+    var raw = logSource === "portal" ? state.raw : state.mraw;
+    if (!raw || !raw.replace(/\s+/g, "")) {
+      $("log").textContent = logSource === "portal" ? "（暂无门户日志）" : "（暂无模块日志）";
+      return;
+    }
+    var lines = raw.replace(/\s+$/, "").split("\n");
+    if (!showAllLog) {
+      if (logSource === "portal") {
+        lines = lines.filter(function (l) { return l.indexOf("iptables -C 出错") < 0; });
+      }
+      lines = lines.slice(-14);
+      if (!lines.length) lines = raw.replace(/\s+$/, "").split("\n").slice(-6);
+    }
+    $("log").textContent = lines.join("\n");
+  }
+
+  function paintToggle() {
+    var b = $("toggle");
+    if (armTimers.toggle) { b.textContent = "再点一次确认停用"; b.className = "btn danger"; return; }
+    if (state.disabled) { b.textContent = "启用服务"; b.className = "btn"; }
+    else { b.textContent = "停用服务"; b.className = "btn danger"; }
+  }
+
+  /* ---------- 两段确认按钮 ---------- */
+  function armButton(btn, idleText, armedText, idleCls, armedCls, fn) {
+    var key = btn.id || ("b" + Math.random().toString(36).slice(2));
+    btn.onclick = function () {
+      if (!armTimers[key]) {
+        btn.textContent = armedText;
+        btn.className = armedCls;
+        armTimers[key] = setTimeout(function () {
+          delete armTimers[key];
+          btn.textContent = idleText;
+          btn.className = idleCls;
+          if (btn.id === "toggle") paintToggle();
+        }, 4000);
+        toast("再点一次确认「" + idleText + "」");
+        return;
+      }
+      clearTimeout(armTimers[key]);
+      delete armTimers[key];
+      btn.textContent = idleText;
+      btn.className = idleCls;
+      fn();
+    };
+  }
+
+  /* ---------- 刷新 ---------- */
+  function pickBridge() {
+    if (!bridge) {
+      var b = window.ksu || window.kernelSu || window.ksud || null;
+      if (b && typeof b.exec === "function") bridge = b;
+    }
+    return bridge;
+  }
+
+  function refresh() {
+    if (!pickBridge()) { noBridge(); return Promise.resolve(); }
+    return ensureBridge().then(function (mode) {
+      if (!mode) return;
+      return sh(PROBE);
+    }).then(function (out) {
+      if (out === null || out === undefined) return;
+      if (out.charAt(0) === "\u0000") { bridgeFail(out.slice(1)); return; }
+      var m = { CL: [] };
+      var lines = out.split("\n");
+      var iLog = -1, iMlog = -1;
+      for (var i = 0; i < lines.length; i++) {
+        var L = lines[i];
+        if (L.indexOf("===LOG===") >= 0) { iLog = i; break; }
+        var eq = L.indexOf("=");
+        if (eq > 0) {
+          var k = L.slice(0, eq).trim(), v = L.slice(eq + 1).trim();
+          if (k === "CL") m.CL.push(v); else m[k] = v;
+        }
+      }
+      if (iLog >= 0) {
+        for (var j = iLog + 1; j < lines.length; j++) {
+          if (lines[j].indexOf("===MLOG===") >= 0) { iMlog = j; break; }
+        }
+        m.LOG = lines.slice(iLog + 1, iMlog >= 0 ? iMlog : lines.length).join("\n");
+        if (iMlog >= 0) m.MLOG = lines.slice(iMlog + 1).join("\n");
+      }
+      render(m);
+    }).catch(function (e) {
+      toast("读取状态失败：" + e);
+    });
+  }
+
+  function noBridge() {
+    $("pill").textContent = "无执行桥";
+    $("pill").className = "pill off";
+    $("dot").className = "dot";
+    $("run").textContent = "需在 Root 管理器中打开本页";
+    $("note").textContent =
+      "当前环境没有 Root 执行桥。请在浏览器访问 http://<热点网关>/admin，" +
+      "或在模块列表点「操作」按钮。";
+    ["proc", "iface", "gw", "fwd", "nat", "port", "cnt", "ver", "sec", "adm", "ifc"]
+      .forEach(function (id) { $(id).textContent = "—"; });
+    $("clients").textContent = "";
+    var e = document.createElement("div");
+    e.className = "empty";
+    e.textContent = "无 Root 执行桥，无法读取";
+    $("clients").appendChild(e);
+    $("log").textContent = "—";
+  }
+
+  function withBusy(btn, label, p) {
+    if (!bridge || busy) return Promise.resolve();
+    busy = true;
+    btn.disabled = true;
+    btn.textContent = label;
+    return p().then(function () {
+      busy = false;
+      btn.disabled = false;
+      btn.textContent = label.replace(/…$/, "");
+    });
+  }
+
+  /* ---------- 操作 ---------- */
+  $("refresh").onclick = function () {
+    var b = this;
+    if (busy) return;
+    busy = true; b.disabled = true; b.textContent = "刷新中…";
+    refresh().then(function () {
+      busy = false; b.disabled = false; b.textContent = "刷新状态";
+      toast("已刷新");
+    });
+  };
+
+  $("logmode").onclick = function () {
+    showAllLog = !showAllLog;
+    this.textContent = showAllLog ? "只看关键" : "显示全部";
+    paintLog();
+  };
+
+  $("logsrc").onclick = function () {
+    logSource = logSource === "portal" ? "module" : "portal";
+    this.textContent = logSource === "portal" ? "模块日志" : "门户日志";
+    paintLog();
+  };
+
+  $("open").onclick = function () {
+    var url = API + "/admin";
+    if (!bridge) { toast("请在浏览器打开 " + url); return; }
+    sh('/system/bin/am start -a android.intent.action.VIEW -d "' + url + '" --user 0 2>&1')
+      .then(function (r) {
+        toast(r && /Error|Exception/.test(r) ? "打开失败，请手动访问 " + url : "已打开管理后台");
+      });
+  };
+
+  $("openPortal").onclick = function () {
+    if (!state.gw) { toast("热点未开启，没有访客地址"); return; }
+    var url = "http://" + state.gw + "/";
+    sh('/system/bin/am start -a android.intent.action.VIEW -d "' + url + '" --user 0 2>&1')
+      .then(function (r) {
+        toast(r && /Error|Exception/.test(r) ? "打开失败，请手动访问 " + url : "已打开访客页");
+      });
+  };
+
+  /* 等待模块服务把门户拉起来：轮询 pid，直到出现不同于旧 pid 的存活进程 */
+  function waitNewPid(oldPid, timeoutMs) {
+    var t0 = Date.now();
+    return new Promise(function (resolve) {
+      (function tick() {
+        sh("P=$(cat " + D + "/run/pid 2>/dev/null); " +
+           "if [ -n \"$P\" ] && kill -0 $P 2>/dev/null; then echo PID=$P; else echo PID=none; fi")
+          .then(function (out) {
+            out = out || "";
+            var m = /PID=([0-9]+)/.exec(out);
+            if (m && m[1] !== oldPid) { resolve(m[1]); return; }
+            if (Date.now() - t0 > timeoutMs) { resolve(null); return; }
+            setTimeout(tick, 1000);
+          });
+      })();
+    });
+  }
+
+  /* 重启服务：清掉 disabled 标记 + 结束旧进程，模块 service 循环会在 5 秒内拉起 */
+  armButton($("restart"), "重启服务", "再点一次确认重启", "btn", "btn danger", function () {
+    if (!bridge || busy) return;
+    var btn = $("restart");
+    var t0 = Date.now();
+    busy = true;
+    btn.disabled = true;
+    btn.textContent = "重启中…";
+    var wasDisabled = state.disabled;
+    sh("P=$(cat " + D + "/run/pid 2>/dev/null); echo OLDPID=$P; " +
+       "rm -f " + D + "/disabled; " +
+       "[ -n \"$P\" ] && kill -TERM $P 2>/dev/null; echo KILLED")
+      .then(function (out) {
+        var m = /OLDPID=([0-9]*)/.exec(out || "");
+        return m ? (m[1] || "") : "";
+      })
+      .then(function (oldPid) {
+        toast(wasDisabled ? "已解除停用并重启，等待服务拉起…" : "已发出重启，等待服务拉起…");
+        return waitNewPid(oldPid, 25000);
+      })
+      .then(function (pid) {
+        busy = false;
+        btn.disabled = false;
+        btn.textContent = "重启服务";
+        var secs = ((Date.now() - t0) / 1000).toFixed(1);
+        if (pid) {
+          return refresh().then(function () {
+            toast("服务已重启 · 新 pid " + pid + " · 用时 " + secs + " 秒");
+          });
+        }
+        return refresh().then(function () {
+          toast("重启超时：25 秒内没等到新进程，请查看模块日志");
+        });
+      });
+  });
+
+  /* 停用 / 启用 */
+  $("toggle").onclick = (function () {
+    var armed = false;
+    return function () {
+      if (!bridge || busy) return;
+      if (!state.disabled && !armed) {
+        armed = true;
+        armTimers.toggle = setTimeout(function () {
+          armed = false; delete armTimers.toggle; paintToggle();
+        }, 4000);
+        paintToggle();
+        toast("再点一次确认停用（停用后访客将无法上网）");
+        return;
+      }
+      armed = false;
+      if (armTimers.toggle) { clearTimeout(armTimers.toggle); delete armTimers.toggle; }
+      var wasOff = state.disabled;
+      busy = true;
+      var cmd = wasOff
+        ? "rm -f " + D + "/disabled; echo DONE"
+        : "touch " + D + "/disabled; P=$(cat " + D + "/run/pid 2>/dev/null); [ -n \"$P\" ] && kill -TERM $P 2>/dev/null; echo DONE";
+      sh(cmd).then(function () {
+        if (wasOff) {
+          toast("已启用，等待服务拉起…");
+          return waitNewPid("", 25000).then(function (pid) {
+            return refresh().then(function () {
+              toast(pid ? "服务已启动 · pid " + pid : "启用超时：25 秒内没等到进程");
+            });
+          });
+        }
+        toast("已停用，规则已撤除");
+        return new Promise(function (r) { setTimeout(r, 1200); })
+          .then(function () { return refresh(); });
+      }).then(function () { busy = false; paintToggle(); });
+    };
+  })();
+
+  /* ---- 通过门户自身接口下线设备（读 admin.secret 登录） ---- */
+  function portalApi(path, bodyArg) {
+    var jar = "/data/local/tmp/.hportal_ck";
+    return sh(
+      CURL + " -s -m 5 -c " + jar + " -X POST --data-binary @" + D + "/admin.secret " +
+        API + "/api/admin/login >/dev/null 2>&1; " +
+      CURL + " -s -m 5 -b " + jar + " -X POST " + (bodyArg || "") + " " + API + path + " 2>&1; " +
+      "rm -f " + jar
+    );
+  }
+
+  function kick(mac, btn) {
+    if (!bridge || busy) return;
+    busy = true;
+    portalApi("/api/admin/kick", "--data-raw '" + mac + "'").then(function (out) {
+      busy = false;
+      var ok = /"ok":true/.test(out || "");
+      toast(ok ? "已下线 " + mac : "下线失败：" + (out || "无响应").slice(0, 60));
+      return refresh();
+    });
+  }
+
+  $("kickall").onclick = (function () {
+    var btn = $("kickall"), armed = false;
+    return function () {
+      if (!bridge || busy) return;
+      if (!armed) {
+        armed = true;
+        btn.textContent = "确认全部下线";
+        btn.className = "mini armed";
+        armTimers.kickall = setTimeout(function () {
+          armed = false; delete armTimers.kickall;
+          btn.textContent = "全部下线"; btn.className = "mini";
+        }, 4000);
+        toast("再点一次确认，全部设备将需要重新认证");
+        return;
+      }
+      armed = false;
+      if (armTimers.kickall) { clearTimeout(armTimers.kickall); delete armTimers.kickall; }
+      btn.textContent = "全部下线"; btn.className = "mini";
+      busy = true;
+      portalApi("/api/admin/kickall", "-d ''").then(function (out) {
+        busy = false;
+        toast(/"ok":true/.test(out || "") ? "已全部下线" : "操作失败：" + (out || "无响应").slice(0, 60));
+        return refresh();
+      });
+    };
+  })();
+
+  /* ---- 口令编辑 ---- */
+  function openEditor(which, open) {
+    var box = $(which === "sec" ? "edSecBox" : "edAdmBox");
+    box.classList.toggle("on", open !== false);
+    if (open !== false) $(which === "sec" ? "secInput" : "admInput").focus();
+  }
+  $("edSecBtn").onclick = function () { openEditor("sec", true); };
+  $("edAdmBtn").onclick = function () { openEditor("adm", true); };
+  $("secCancel").onclick = function () { $("secInput").value = ""; openEditor("sec", false); };
+  $("admCancel").onclick = function () { $("admInput").value = ""; openEditor("adm", false); };
+
+  function saveSecret(which) {
+    if (!bridge || busy) return;
+    var input = $(which === "sec" ? "secInput" : "admInput");
+    var v = input.value.replace(/[\r\n]+/g, " ").trim();
+    if (!v) { toast("口令不能为空"); return; }
+    if (v.length > 200) { toast("口令过长（上限 200 字）"); return; }
+    var file = which === "sec" ? D + "/secret" : D + "/admin.secret";
+    busy = true;
+    var cmd = "echo '" + b64(v) + "' | base64 -d > " + file + "; echo SETOK; " +
+      (which === "adm"
+        ? CURL + " -s -m 5 -X POST " + API + "/api/admin/logout >/dev/null 2>&1; "
+        : "") +
+      "cat " + file;
+    sh(cmd).then(function (out) {
+      busy = false;
+      input.value = "";
+      openEditor(which, false);
+      toast(which === "sec"
+        ? "访客口令已更新"
+        : "管理员口令已更新，管理后台需重新登录");
+      return refresh();
+    });
+  }
+  $("secSave").onclick = function () { saveSecret("sec"); };
+  $("admSave").onclick = function () { saveSecret("adm"); };
+
+  /* ---- 强制接口 ---- */
+  $("ifcSave").onclick = function () {
+    if (!bridge || busy) return;
+    var v = $("ifcInput").value.trim();
+    if (!/^[a-zA-Z0-9_.-]{1,15}$/.test(v)) {
+      toast("接口名不合法（字母数字 . _ -，15 字内）");
+      return;
+    }
+    busy = true;
+    sh("printf '%s' '" + v + "' > " + D + "/iface; echo OK").then(function () {
+      busy = false;
+      $("ifcInput").value = "";
+      toast("已写入 " + v + "，重启服务后生效");
+      return refresh();
+    });
+  };
+  $("ifcClear").onclick = function () {
+    if (!bridge || busy) return;
+    busy = true;
+    sh("rm -f " + D + "/iface; echo OK").then(function () {
+      busy = false;
+      $("ifcInput").value = "";
+      toast("已恢复自动识别，重启服务后生效");
+      return refresh();
+    });
+  };
+
+  /* ---------- 启动 ---------- */
+  refresh();
+  setInterval(function () {
+    if (!document.hidden && !busy) refresh();
+  }, 8000);
+})();
+</script>
+</body>
+</html>

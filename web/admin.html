@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<!--
+  热点门户认证 · 管理后台
+  原作者：B站9008深度刷机
+  Fork 二改：MZSY233~
+-->
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#F7F7F7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<title>门户管理</title>
+<style>
+  /* ================================================================
+     Miuix 风格（HyperOS）管理后台 · token 同 web/index.html
+       亮： page #F7F7F7 · card #FFFFFF · field #F0F0F0 · primary #3482FF
+            divider #E0E0E0 · onSurface #000 · summary rgba(0,0,0,.6)
+       暗： page #000000 · card #242424 · field #434343 · primary #277AF7
+            divider #393939 · onSurface #F2F2F2 · summary rgba(255,255,255,.5)
+       圆角 16dp；字号 17 / 15 / 14 / 13 / 12
+     ================================================================ */
+  :root{
+    color-scheme: light dark;
+    --primary:#3482FF;
+    --primary-soft:rgba(52,130,255,.11);
+    --primary-fade:rgba(52,130,255,.22);
+    --page:#F7F7F7;
+    --card:#FFFFFF;
+    --card-blur:rgba(255,255,255,.82);
+    --on-card:#000000;
+    --summary:rgba(0,0,0,.6);
+    --actions:rgba(0,0,0,.4);
+    --field:#F0F0F0;
+    --field-2:#E8E8E8;
+    --hairline:#E0E0E0;
+    --error:#E94634;
+    --error-soft:rgba(233,70,52,.08);
+    --ok:#2E9E5B;
+    --radius:16px;
+    --shadow:0 1px 2px rgba(0,0,0,.035), 0 14px 34px -26px rgba(0,0,0,.4);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --primary:#277AF7;
+      --primary-soft:rgba(39,122,247,.22);
+      --primary-fade:rgba(39,122,247,.35);
+      --page:#000000;
+      --card:#242424;
+      --card-blur:rgba(28,28,28,.82);
+      --on-card:#F2F2F2;
+      --summary:rgba(255,255,255,.5);
+      --actions:rgba(255,255,255,.4);
+      --field:#434343;
+      --field-2:#4F4F4F;
+      --hairline:#393939;
+      --error:#F12522;
+      --error-soft:rgba(241,37,34,.16);
+      --ok:#42B26F;
+      --shadow:none;
+    }
+  }
+  *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body{
+    margin:0; min-height:100vh;
+    background:var(--page); color:var(--on-card);
+    font-family:"MiSans","MiSans VF",system-ui,-apple-system,"PingFang SC","Noto Sans CJK SC",sans-serif;
+    font-size:15px; padding-bottom:40px; -webkit-font-smoothing:antialiased;
+  }
+  a{ color:var(--primary); text-decoration:none; }
+
+  /* ---------- 顶栏（Miuix TopAppBar，滚动时半透明） ---------- */
+  .top{
+    position:sticky; top:0; z-index:10;
+    display:flex; align-items:center; gap:10px;
+    padding:14px 16px calc(12px + env(safe-area-inset-top) * 0);
+    padding-top:calc(14px + env(safe-area-inset-top));
+    background:var(--card-blur);
+    backdrop-filter:blur(20px) saturate(180%);
+    -webkit-backdrop-filter:blur(20px) saturate(180%);
+  }
+  .top h1{ margin:0; font-size:20px; font-weight:600; flex:1;
+           overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .top .who{ font-size:12.5px; color:var(--summary); max-width:38%;
+             overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+             font-family:ui-monospace,Menlo,Consolas,monospace; }
+
+  .wrap{ max-width:680px; margin:0 auto; padding:6px 16px 0; }
+
+  /* ---------- 卡片 / 分组 ---------- */
+  .section{ font-size:13px; font-weight:600; color:var(--summary);
+            margin:18px 4px 8px; }
+  .card{
+    background:var(--card); border-radius:var(--radius);
+    padding:16px; margin-bottom:12px; box-shadow:var(--shadow);
+    corner-shape:squircle;
+  }
+  .card h2{ margin:0 0 4px; font-size:17px; font-weight:600; }
+  .card p.hint{ margin:0 0 14px; font-size:13px; line-height:1.55; color:var(--summary); }
+
+  label.f{ display:block; font-size:13px; color:var(--summary); margin:14px 0 7px; }
+
+  /* ---------- 输入控件（Miuix TextField） ---------- */
+  input[type=text], input[type=password], textarea, select{
+    width:100%; background:var(--field); border:0; border-radius:var(--radius);
+    color:var(--on-card); padding:14px 16px; font-size:17px; font-family:inherit;
+    outline:none; transition:box-shadow .18s ease, background .18s ease;
+    corner-shape:squircle;
+  }
+  textarea{ resize:vertical; min-height:76px; line-height:1.55; font-size:15px; }
+  input::placeholder, textarea::placeholder{ color:var(--actions); }
+  input[type=text]:focus, input[type=password]:focus, textarea:focus, select:focus{
+    box-shadow:inset 0 0 0 2px var(--primary);
+  }
+  input[type=color]{ width:100%; height:48px; border:0; border-radius:var(--radius);
+                     background:var(--field); padding:4px; cursor:pointer; }
+  input[type=range]{ width:100%; accent-color:var(--primary); height:32px; }
+
+  .row{ display:flex; gap:10px; align-items:center; }
+  .row > *{ flex:1; min-width:0; }
+  .row > .fixed{ flex:0 0 auto; }
+
+  /* ---------- 按钮（Miuix Button：40 高、16 圆角、纯色填充） ---------- */
+  .btn{
+    display:inline-flex; align-items:center; justify-content:center; gap:6px;
+    height:46px; padding:0 18px; border:0; border-radius:var(--radius);
+    background:var(--field); color:var(--on-card);
+    font-size:15px; font-weight:600; font-family:inherit; cursor:pointer;
+    transition:transform .12s ease, filter .18s ease; corner-shape:squircle;
+  }
+  .btn:active{ transform:scale(.985); filter:brightness(.95); }
+  .btn.primary{ background:var(--primary); color:#FFFFFF; }
+  .btn.danger{ background:var(--error-soft); color:var(--error); }
+  .btn[disabled]{ opacity:.5; cursor:default; transform:none; filter:none; }
+  .btn.block{ width:100%; }
+  .btn.sm{ height:34px; padding:0 12px; font-size:13px; border-radius:10px; }
+  .btn.ghost{ background:transparent; color:var(--primary); padding:0 8px; height:34px; }
+
+  /* ---------- 分段控件（OS4 一体化滑轨） ---------- */
+  .tabs{ position:relative; display:flex; gap:4px; padding:4px; border-radius:14px;
+         background:var(--field); margin:4px 0 14px; }
+  .tabs button{
+    position:relative; z-index:1; flex:1; min-width:0; height:38px; border:0;
+    border-radius:10px; background:transparent; color:var(--summary);
+    font-size:14px; font-weight:600; font-family:inherit; cursor:pointer;
+    white-space:nowrap; transition:color .18s ease;
+  }
+  .tabs button.on{ color:var(--on-card); }
+  .tabs .ind{ position:absolute; z-index:0; top:4px; left:4px;
+              height:calc(100% - 8px); border-radius:10px;
+              background:var(--card); box-shadow:0 1px 3px rgba(0,0,0,.10);
+              transition:transform .24s cubic-bezier(.22,.9,.3,1); }
+  .pane{ display:none; } .pane.on{ display:block; animation:slide .22s ease; }
+  @keyframes slide{ from{ transform:translateY(4px); } to{ transform:none; } }
+
+  .seg{ position:relative; display:flex; gap:4px; padding:4px; border-radius:14px;
+        background:var(--field); margin-top:8px; }
+  .seg button{
+    position:relative; z-index:1; flex:1; height:36px; border:0; border-radius:10px;
+    background:transparent; color:var(--summary); font-size:13.5px; font-weight:600;
+    font-family:inherit; cursor:pointer; transition:color .18s ease;
+  }
+  .seg button.on{ color:var(--on-card); }
+  .seg .ind{ position:absolute; z-index:0; top:4px; left:4px;
+             height:calc(100% - 8px); border-radius:10px; background:var(--card);
+             box-shadow:0 1px 3px rgba(0,0,0,.10);
+             transition:transform .24s cubic-bezier(.22,.9,.3,1); }
+
+  .fontname{ font-size:13px; color:var(--primary); margin-top:10px; word-break:break-all; }
+
+  /* ---------- 预览块 ---------- */
+  .logoprev{
+    width:84px; height:84px; border-radius:20px; overflow:hidden; margin-top:12px;
+    background:var(--field) center/cover no-repeat;
+    display:flex; align-items:center; justify-content:center;
+    color:var(--actions); font-size:12.5px;
+  }
+  .bgprev{
+    width:100%; height:148px; border-radius:14px; overflow:hidden; margin-top:12px;
+    background:var(--field) center/cover no-repeat;
+    display:flex; align-items:center; justify-content:center;
+    color:var(--actions); font-size:13px;
+  }
+
+  /* ---------- 访客表 ---------- */
+  table{ width:100%; border-collapse:collapse; font-size:14px; }
+  th{ text-align:left; padding:6px 6px 10px; color:var(--summary);
+      font-weight:600; font-size:12.5px; }
+  td{ text-align:left; padding:11px 6px; border-top:1px solid var(--hairline); }
+  td.mono{ font-family:ui-monospace,Menlo,Consolas,monospace; font-size:13px; color:var(--summary); }
+  .empty{ text-align:center; color:var(--actions); padding:22px 0; font-size:13.5px; }
+
+  .foot{ text-align:center; font-size:12px; color:var(--actions);
+         padding:12px 8px 0; line-height:1.7; }
+  .warn{ margin-top:12px; padding:12px 14px; border-radius:12px;
+         background:var(--primary-soft); color:var(--summary);
+         font-size:13px; line-height:1.55; }
+
+  /* ---------- Toast ---------- */
+  .toast{
+    position:fixed; left:50%; z-index:99; bottom:30px;
+    transform:translate(-50%,16px); opacity:0; pointer-events:none;
+    max-width:82vw; padding:12px 18px; border-radius:14px;
+    background:var(--card); color:var(--on-card); border:1px solid var(--hairline);
+    font-size:14px; line-height:1.4; text-align:center;
+    box-shadow:0 14px 34px -18px rgba(0,0,0,.55);
+    transition:opacity .22s ease, transform .22s ease;
+  }
+  .toast.on{ opacity:1; transform:translate(-50%,0); }
+  .toast.bad{ border-color:transparent; background:var(--error); color:#FFFFFF; }
+
+  /* ---------- 登录 ---------- */
+  #login{ max-width:400px; margin:14vh auto 0; padding:0 20px; }
+  .login-card{ background:var(--card); border-radius:22px; padding:28px 22px 22px;
+               box-shadow:var(--shadow); corner-shape:squircle;
+               animation:rise .4s cubic-bezier(.22,.9,.3,1); }
+  @keyframes rise{ from{ transform:translateY(14px); } to{ transform:none; } }
+  .login-card .mark{
+    width:58px; height:58px; margin:0 auto 16px; border-radius:var(--radius);
+    display:flex; align-items:center; justify-content:center;
+    background:var(--primary-soft); color:var(--primary);
+  }
+  .login-card h1{ margin:0 0 6px; font-size:20px; font-weight:600; text-align:center; }
+  .login-card p{ margin:0 0 20px; text-align:center; font-size:13px; color:var(--summary); }
+
+  @media (prefers-reduced-motion:reduce){
+    .login-card,.pane.on{ animation:none; }
+    .tabs .ind,.seg .ind{ transition:none; }
+  }
+</style>
+</head>
+<body>
+
+<div id="login">
+  <div class="login-card">
+    <div class="mark">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+           stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="4" y="10.5" width="16" height="10" rx="2.5"/>
+        <path d="M8 10.5V7.8a4 4 0 0 1 8 0v2.7"/>
+      </svg>
+    </div>
+    <h1>门户管理</h1>
+    <p>请输入管理员口令</p>
+    <input id="apw" type="password" autocomplete="current-password" placeholder="管理员口令">
+    <div style="height:14px"></div>
+    <button class="btn primary block" id="alogin">登录</button>
+  </div>
+  <div class="foot">仅在手机本机或热点内网可访问</div>
+</div>
+
+<div id="app" style="display:none">
+  <div class="top">
+    <h1>门户管理</h1>
+    <span class="who" id="who"></span>
+    <button class="btn sm" id="logout">退出</button>
+  </div>
+
+  <div class="wrap">
+    <div class="tabs" id="tabs">
+      <span class="ind" id="tabInd"></span>
+      <button data-pane="look" class="on">外观</button>
+      <button data-pane="text">文案</button>
+      <button data-pane="pass">口令</button>
+      <button data-pane="who2">访客</button>
+    </div>
+
+    <!-- 外观 -->
+    <div class="pane on" id="pane-look">
+      <div class="card">
+        <h2>主题色</h2>
+        <p class="hint">影响按钮、图标和焦点描边</p>
+        <div class="row">
+          <input type="color" id="theme" value="#3482FF">
+          <button class="btn fixed" id="themeReset" style="flex:0 0 96px">默认蓝</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>背景图</h2>
+        <p class="hint">选一张手机里的图片（建议竖图，1080×1920 左右）。留空则使用纯色页面背景。</p>
+        <div class="bgprev" id="bgprev">暂无背景图</div>
+        <div style="height:14px"></div>
+        <div class="row">
+          <button class="btn" id="pick">选择图片</button>
+          <button class="btn fixed danger" id="clearBg" style="flex:0 0 96px">移除</button>
+        </div>
+        <input type="file" id="file" accept="image/*" style="display:none">
+        <label class="f">背景压暗程度 <span id="opaVal" style="color:var(--primary)"></span></label>
+        <input type="range" id="opacity" min="0" max="100" step="1">
+      </div>
+
+      <div class="card">
+        <h2>Logo</h2>
+        <p class="hint">显示在标题上方，建议正方形（PNG 透明底更好）。不设置则显示标题的首字。</p>
+        <div class="logoprev" id="logoprev">未设置</div>
+        <div style="height:14px"></div>
+        <div class="row">
+          <button class="btn" id="pickLogo">选择 Logo</button>
+          <button class="btn fixed danger" id="clearLogo" style="flex:0 0 96px">移除</button>
+        </div>
+        <input type="file" id="fileLogo" accept="image/*" style="display:none">
+      </div>
+
+      <div class="card">
+        <h2>字体与排版</h2>
+        <p class="hint">字体支持 .ttf / .otf（中文字体建议先子集化，控制在 20MB 内）。</p>
+        <div class="fontname" id="fontname">当前字体：系统默认</div>
+        <div style="height:14px"></div>
+        <div class="row">
+          <button class="btn" id="pickFont">上传字体</button>
+          <button class="btn fixed danger" id="clearFont" style="flex:0 0 96px">恢复默认</button>
+        </div>
+        <input type="file" id="fileFont" accept=".ttf,.otf,font/ttf,font/otf" style="display:none">
+
+        <label class="f">字号 <span id="sizeVal" style="color:var(--primary)"></span></label>
+        <input type="range" id="size" min="85" max="130" step="1">
+
+        <label class="f">文字对齐</label>
+        <div class="seg" id="segAlign">
+          <span class="ind"></span>
+          <button data-v="center">居中</button>
+          <button data-v="left">靠左</button>
+        </div>
+
+        <label class="f">卡片位置</label>
+        <div class="seg" id="segVpos">
+          <span class="ind"></span>
+          <button data-v="top">靠上</button>
+          <button data-v="center">居中</button>
+          <button data-v="bottom">靠下</button>
+        </div>
+      </div>
+
+      <button class="btn primary block" id="saveLook">保存外观</button>
+    </div>
+
+    <!-- 文案 -->
+    <div class="pane" id="pane-text">
+      <div class="card">
+        <h2>页面文字</h2>
+        <p class="hint">全部支持中文，改完点底部保存，访客刷新即可看到。</p>
+        <label class="f">主标题</label>
+        <input type="text" id="t_title" placeholder="欢迎连接">
+        <label class="f">副标题 / 说明</label>
+        <textarea id="t_subtitle" placeholder="请输入访问口令后上网"></textarea>
+        <label class="f">输入框提示文字</label>
+        <input type="text" id="t_placeholder" placeholder="请输入访问口令">
+        <label class="f">按钮文字</label>
+        <input type="text" id="t_button" placeholder="连接网络">
+        <label class="f">登录成功标题</label>
+        <input type="text" id="t_success_title" placeholder="已连接">
+        <label class="f">登录成功说明</label>
+        <textarea id="t_success_text" placeholder="网络已开放，祝你使用愉快"></textarea>
+        <label class="f">页脚小字（可留空）</label>
+        <input type="text" id="t_footer" placeholder="本网络由 XX 提供">
+      </div>
+      <button class="btn primary block" id="saveText">保存文案</button>
+    </div>
+
+    <!-- 口令 -->
+    <div class="pane" id="pane-pass">
+      <div class="card">
+        <h2>访客口令</h2>
+        <p class="hint">访客在门户页输入这个口令即可上网，支持中文。</p>
+        <label class="f">当前口令</label>
+        <div class="row">
+          <input type="text" id="guestPw" autocomplete="off" placeholder="新的访客口令">
+          <button class="btn fixed" id="saveGuest" style="flex:0 0 88px">保存</button>
+        </div>
+      </div>
+      <div class="card">
+        <h2>管理员口令</h2>
+        <p class="hint">就是登录本页面的口令，改完需要重新登录。</p>
+        <label class="f">新管理员口令</label>
+        <input type="password" id="adminPw1" autocomplete="new-password" placeholder="新管理员口令">
+        <label class="f">再输一次</label>
+        <input type="password" id="adminPw2" autocomplete="new-password" placeholder="重复输入">
+        <div style="height:14px"></div>
+        <button class="btn primary block" id="saveAdmin">修改管理员口令</button>
+      </div>
+    </div>
+
+    <!-- 访客 -->
+    <div class="pane" id="pane-who2">
+      <div class="card">
+        <h2>已放行设备</h2>
+        <p class="hint" id="netinfo">—</p>
+        <table id="tbl">
+          <thead><tr><th>设备</th><th>IP</th><th>放行时间</th><th></th></tr></thead>
+          <tbody id="tbody"><tr><td colspan="4" class="empty">加载中…</td></tr></tbody>
+        </table>
+        <div style="height:10px"></div>
+        <div class="row">
+          <button class="btn" id="refresh">刷新</button>
+          <button class="btn fixed danger" id="kickall" style="flex:0 0 116px">全部下线</button>
+        </div>
+      </div>
+      <div class="warn">关闭热点后所有设备会自动失效，需重新认证。</div>
+    </div>
+
+    <div class="foot">
+      <div id="gwline"></div>
+      管理页地址：<span id="adminurl"></span>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  var cfg = {};
+  var $ = function (id) { return document.getElementById(id); };
+
+  function toast(msg, bad) {
+    var t = $("toast");
+    t.textContent = msg;
+    t.className = "toast on" + (bad ? " bad" : "");
+    clearTimeout(t._h);
+    t._h = setTimeout(function () { t.className = "toast" + (bad ? " bad" : ""); }, 2200);
+  }
+
+  function api(method, url, body, raw) {
+    var opt = { method: method, cache: "no-store" };
+    if (body !== undefined) {
+      opt.body = body;
+      if (!raw) opt.headers = { "Content-Type": "text/plain;charset=utf-8" };
+    }
+    return fetch(url, opt).then(function (r) {
+      if (r.status === 401) { showLogin(); throw new Error("登录已过期"); }
+      return r.json().catch(function () { return {}; });
+    });
+  }
+
+  function showLogin() {
+    $("login").style.display = "block";
+    $("app").style.display = "none";
+  }
+  function showApp() {
+    $("login").style.display = "none";
+    $("app").style.display = "block";
+    loadCfg();
+    paintTabs();
+  }
+
+  /* ---------- 登录 ---------- */
+  $("alogin").addEventListener("click", function () {
+    var v = $("apw").value;
+    if (!v) { toast("请输入管理员口令", true); return; }
+    api("POST", "/api/admin/login", v).then(function (j) {
+      if (j && j.ok) { $("apw").value = ""; showApp(); }
+      else toast((j && j.err) || "登录失败", true);
+    }).catch(function (e) { toast(e.message === "登录已过期" ? "口令错误" : "网络错误", true); });
+  });
+  $("apw").addEventListener("keydown", function (e) {
+    if (e.key === "Enter") $("alogin").click();
+  });
+  $("logout").addEventListener("click", function () {
+    api("POST", "/api/admin/logout").then(showLogin).catch(showLogin);
+  });
+
+  /* ---------- 配置 ---------- */
+  function setVal(id, v) { var el = $(id); if (el) el.value = v == null ? "" : v; }
+
+  function loadCfg() {
+    fetch("/config.json", { cache: "no-store" }).then(function (r) { return r.json(); })
+      .then(function (c) {
+        cfg = c || {};
+        setVal("theme", cfg.theme || "#3482FF");
+        var op = typeof cfg.bg_opacity === "number" ? cfg.bg_opacity : 0.55;
+        $("opacity").value = Math.round(op * 100);
+        $("opaVal").textContent = Math.round(op * 100) + "%";
+        setVal("t_title", cfg.title);
+        setVal("t_subtitle", cfg.subtitle);
+        setVal("t_placeholder", cfg.placeholder);
+        setVal("t_button", cfg.button);
+        setVal("t_success_title", cfg.success_title);
+        setVal("t_success_text", cfg.success_text);
+        setVal("t_footer", cfg.footer);
+        paintBg();
+        paintLogo();
+        paintFont();
+        $("size").value = Math.round((typeof cfg.size === "number" ? cfg.size : 1) * 100);
+        $("sizeVal").textContent = $("size").value + "%";
+        setSeg("segAlign", cfg.align === "left" ? "left" : "center");
+        setSeg("segVpos", ["top", "center", "bottom"].indexOf(cfg.vpos) >= 0 ? cfg.vpos : "center");
+        loadClients();
+      })
+      .catch(function () { toast("读取配置失败", true); });
+  }
+
+  function paintBg() {
+    var p = $("bgprev");
+    if (cfg.bg_image && cfg.bg_image !== "") {
+      p.style.backgroundImage = "url('" + cfg.bg_image + "?t=" + Date.now() + "')";
+      p.textContent = "";
+    } else {
+      p.style.backgroundImage = "none";
+      p.textContent = "暂无背景图";
+    }
+  }
+
+  function paintLogo() {
+    var p = $("logoprev");
+    if (cfg.logo_image && cfg.logo_image !== "") {
+      p.style.backgroundImage = "url('" + cfg.logo_image + "?t=" + Date.now() + "')";
+      p.textContent = "";
+    } else {
+      p.style.backgroundImage = "none";
+      p.textContent = "未设置";
+    }
+  }
+
+  function paintFont() {
+    $("fontname").textContent = cfg.font_url
+      ? "当前字体：" + cfg.font_url.replace("/assets/", "")
+      : "当前字体：系统默认";
+  }
+
+  /* ---- 分段控件：Miuix 一体化滑轨，指示块按选中项的像素位置移动 ---- */
+  function moveInd(box, tries) {
+    if (!box) return;
+    var ind = box.querySelector(".ind");
+    var on = box.querySelector("button.on");
+    if (!ind || !on) return;
+    var btns = box.querySelectorAll("button");
+    if (!btns.length) return;
+    if (!on.offsetWidth) {         /* 所在分页还没显示，稍后重试（有上限，避免空转） */
+      tries = (tries | 0) + 1;
+      if (tries <= 20) setTimeout(function () { moveInd(box, tries); }, 60);
+      return;
+    }
+    ind.style.width = on.offsetWidth + "px";
+    ind.style.transform = "translateX(" + (on.offsetLeft - btns[0].offsetLeft) + "px)";
+  }
+
+  function syncSegs(root) {
+    Array.prototype.forEach.call(root.querySelectorAll(".seg"), function (s) { moveInd(s, 0); });
+  }
+
+  function setSeg(id, val) {
+    var box = $(id);
+    Array.prototype.forEach.call(box.querySelectorAll("button"), function (b) {
+      b.classList.toggle("on", b.getAttribute("data-v") === val);
+      b.onclick = function () {
+        setSeg(id, b.getAttribute("data-v"));
+        if (id === "segAlign") cfg.align = b.getAttribute("data-v");
+        else cfg.vpos = b.getAttribute("data-v");
+        saveCfg();
+      };
+    });
+    moveInd(box);
+  }
+
+  function saveCfg() {
+    return api("POST", "/api/admin/config", JSON.stringify(cfg), true)
+      .then(function (j) {
+        if (j && j.ok) toast("已保存");
+        else toast((j && j.err) || "保存失败", true);
+      })
+      .catch(function () { toast("保存失败", true); });
+  }
+
+  /* ---------- 外观 ---------- */
+  $("theme").addEventListener("input", function () { cfg.theme = this.value; });
+  $("themeReset").addEventListener("click", function () {
+    cfg.theme = "#3482FF"; $("theme").value = "#3482FF";
+  });
+  $("opacity").addEventListener("input", function () {
+    cfg.bg_opacity = parseInt(this.value, 10) / 100;
+    $("opaVal").textContent = this.value + "%";
+  });
+  $("saveLook").addEventListener("click", function () {
+    cfg.theme = $("theme").value;
+    cfg.bg_opacity = parseInt($("opacity").value, 10) / 100;
+    cfg.size = parseInt($("size").value, 10) / 100;
+    saveCfg();
+  });
+  $("pick").addEventListener("click", function () { $("file").click(); });
+  $("clearBg").addEventListener("click", function () {
+    cfg.bg_image = "";
+    paintBg();
+    saveCfg();
+  });
+  $("file").addEventListener("change", function () {
+    var f = this.files && this.files[0];
+    if (!f) return;
+    if (f.size > 6 * 1024 * 1024) { toast("图片太大（上限 6MB）", true); return; }
+    var ext = (f.name.split(".").pop() || "jpg").toLowerCase();
+    if (["jpg", "jpeg", "png", "webp", "gif"].indexOf(ext) < 0) ext = "jpg";
+    if (ext === "jpeg") ext = "jpg";
+    toast("上传中…");
+    f.arrayBuffer().then(function (buf) {
+      return api("POST", "/api/admin/bg?ext=" + ext, buf, true);
+    }).then(function (j) {
+      if (j && j.ok) {
+        cfg.bg_image = j.url;
+        paintBg();
+        toast("背景图已更新");
+        saveCfg();
+      } else toast((j && j.err) || "上传失败", true);
+    }).catch(function () { toast("上传失败", true); });
+    this.value = "";
+  });
+
+  $("pickFont").addEventListener("click", function () { $("fileFont").click(); });
+  $("clearFont").addEventListener("click", function () {
+    cfg.font_url = "";
+    paintFont();
+    saveCfg();
+  });
+  $("fileFont").addEventListener("change", function () {
+    var f = this.files && this.files[0];
+    if (!f) return;
+    if (f.size > 20 * 1024 * 1024) { toast("字体太大（上限 20MB）", true); this.value = ""; return; }
+    var ext = (f.name.split(".").pop() || "ttf").toLowerCase();
+    if (["ttf", "otf", "woff", "woff2"].indexOf(ext) < 0) { toast("只支持 ttf / otf / woff", true); this.value = ""; return; }
+    toast("上传中，字体较大请稍候…");
+    f.arrayBuffer().then(function (buf) {
+      return api("POST", "/api/admin/font?ext=" + ext, buf, true);
+    }).then(function (j) {
+      if (j && j.ok) {
+        cfg.font_url = j.url;
+        paintFont();
+        toast("字体已更新");
+        saveCfg();
+      } else toast((j && j.err) || "上传失败", true);
+    }).catch(function () { toast("上传失败", true); });
+    this.value = "";
+  });
+
+  $("size").addEventListener("input", function () {
+    cfg.size = parseInt(this.value, 10) / 100;
+    $("sizeVal").textContent = this.value + "%";
+  });
+
+  $("pickLogo").addEventListener("click", function () { $("fileLogo").click(); });
+  $("clearLogo").addEventListener("click", function () {
+    cfg.logo_image = "";
+    paintLogo();
+    saveCfg();
+  });
+  $("fileLogo").addEventListener("change", function () {
+    var f = this.files && this.files[0];
+    if (!f) return;
+    if (f.size > 3 * 1024 * 1024) { toast("图片太大（上限 3MB）", true); return; }
+    var ext = (f.name.split(".").pop() || "png").toLowerCase();
+    if (["jpg", "jpeg", "png", "webp", "gif"].indexOf(ext) < 0) ext = "png";
+    if (ext === "jpeg") ext = "jpg";
+    toast("上传中…");
+    f.arrayBuffer().then(function (buf) {
+      return api("POST", "/api/admin/logo?ext=" + ext, buf, true);
+    }).then(function (j) {
+      if (j && j.ok) {
+        cfg.logo_image = j.url;
+        paintLogo();
+        toast("Logo 已更新");
+        saveCfg();
+      } else toast((j && j.err) || "上传失败", true);
+    }).catch(function () { toast("上传失败", true); });
+    this.value = "";
+  });
+
+  /* ---------- 文案 ---------- */
+  $("saveText").addEventListener("click", function () {
+    cfg.title = $("t_title").value;
+    cfg.subtitle = $("t_subtitle").value;
+    cfg.placeholder = $("t_placeholder").value;
+    cfg.button = $("t_button").value;
+    cfg.success_title = $("t_success_title").value;
+    cfg.success_text = $("t_success_text").value;
+    cfg.footer = $("t_footer").value;
+    saveCfg();
+  });
+
+  /* ---------- 口令 ---------- */
+  $("saveGuest").addEventListener("click", function () {
+    var v = $("guestPw").value;
+    if (!v.trim()) { toast("口令不能为空", true); return; }
+    api("POST", "/api/admin/secret", v).then(function (j) {
+      if (j && j.ok) { toast("访客口令已更新"); $("guestPw").value = ""; }
+      else toast((j && j.err) || "保存失败", true);
+    }).catch(function () { toast("保存失败", true); });
+  });
+
+  $("saveAdmin").addEventListener("click", function () {
+    var a = $("adminPw1").value, b = $("adminPw2").value;
+    if (!a.trim()) { toast("口令不能为空", true); return; }
+    if (a !== b) { toast("两次输入不一致", true); return; }
+    api("POST", "/api/admin/adminsecret", a).then(function (j) {
+      if (j && j.ok) { toast("管理员口令已更新，请重新登录"); showLogin(); }
+      else toast((j && j.err) || "保存失败", true);
+    }).catch(function () { toast("保存失败", true); });
+  });
+
+  /* ---------- 访客 ---------- */
+  function fmt(ts) {
+    if (!ts) return "—";
+    var d = new Date(ts * 1000);
+    var p = function (n) { return (n < 10 ? "0" : "") + n; };
+    return (d.getMonth() + 1) + "-" + p(d.getDate()) + " " + p(d.getHours()) + ":" + p(d.getMinutes());
+  }
+
+  function loadClients() {
+    api("GET", "/api/admin/clients").then(function (j) {
+      var rows = (j && j.clients) || [];
+      var tb = $("tbody");
+      tb.textContent = "";
+      if (!rows.length) {
+        var tr = document.createElement("tr");
+        var td = document.createElement("td");
+        td.colSpan = 4;
+        td.className = "empty";
+        td.textContent = "还没有设备通过认证";
+        tr.appendChild(td);
+        tb.appendChild(tr);
+      } else {
+        rows.forEach(function (c) {
+          var tr = document.createElement("tr");
+          var t1 = document.createElement("td");
+          t1.className = "mono"; t1.textContent = c.mac;
+          var t2 = document.createElement("td");
+          t2.className = "mono"; t2.textContent = c.ip;
+          var t3 = document.createElement("td");
+          t3.textContent = fmt(c.since);
+          var t4 = document.createElement("td");
+          t4.style.textAlign = "right";
+          var b = document.createElement("button");
+          b.className = "btn sm danger";
+          b.textContent = "下线";
+          b.addEventListener("click", function () {
+            api("POST", "/api/admin/kick", c.mac).then(function () {
+              toast("已下线"); loadClients();
+            });
+          });
+          t4.appendChild(b);
+          tr.appendChild(t1); tr.appendChild(t2); tr.appendChild(t3); tr.appendChild(t4);
+          tb.appendChild(tr);
+        });
+      }
+      $("netinfo").textContent = "接口 " + (j.iface || "-") + " · 网关 " + (j.gw || "未获取") +
+        " · 在线 " + rows.length + " 台";
+      $("gwline").textContent = "访客门户：" + (j.gw ? "http://" + j.gw + "/" : "热点开启后显示");
+      $("adminurl").textContent = (j.gw ? "http://" + j.gw + "/admin" : "/admin");
+      $("who").textContent = j.gw ? j.gw : "";
+    }).catch(function () {});
+  }
+  $("refresh").addEventListener("click", loadClients);
+  $("kickall").addEventListener("click", function () {
+    if (!confirm("确定让所有设备下线？")) return;
+    api("POST", "/api/admin/kickall").then(function () { toast("已全部下线"); loadClients(); });
+  });
+
+  /* ---------- 分页 ---------- */
+  function paintTabs() {
+    var box = $("tabs");
+    moveInd(box);
+    Array.prototype.forEach.call(box.querySelectorAll("button"), function (b) {
+      b.addEventListener("click", function () {
+        Array.prototype.forEach.call(box.querySelectorAll("button"), function (x) {
+          x.classList.toggle("on", x === b);
+        });
+        Array.prototype.forEach.call(document.querySelectorAll(".pane"), function (p) {
+          p.classList.toggle("on", p.id === "pane-" + b.getAttribute("data-pane"));
+        });
+        moveInd(box, 0);
+        syncSegs(document);
+        if (b.getAttribute("data-pane") === "who2") loadClients();
+      });
+    });
+  }
+
+  /* 已登录则直接进入 */
+  fetch("/api/admin/clients", { cache: "no-store" }).then(function (r) {
+    if (r.ok) showApp(); else showLogin();
+  }).catch(showLogin);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+id=hotspot_portal
+name=热点门户认证
+version=2.0.0
+versionCode=20
+author=B站9008深度刷机 & Fork 二改：MZSY233~
+description=连上热点先认证后上网：访客输口令按 MAC 放行，热点关自动失效。模块列表点「操作」可直接打开管理后台；后台可改口令/文案/背景图/Logo/字体/排版。默认管理员密码。admin888。Miuix 风格界面 + WebUI 控制面板（Fork 二改：MZSY233~）
